@@ -6,7 +6,9 @@
   "scripts": {
     "build": "echo 'No build steps required for pure JS'",
     "test": "npm run smoke",
-    "smoke": "node tests/smoke.js"
+    "smoke": "node tests/smoke.js",
+    "live": "node src/live-server.js",
+    "test:live": "node tests/test-live.js"
   },
   "keywords": [],
   "author": "VillaForge",
