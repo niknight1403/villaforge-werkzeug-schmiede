@@ -42,11 +42,11 @@ function render(d){
   const s=d.state||{};
   $('status').textContent=s.status||'UNKNOWN';
   $('status').className='badge '+((s.status==='HEALTHY'||s.status==='active')?'':(s.status==='DOWN'?'down':'warn'));
-  $('version').textContent=s.version||'–';
-  $('toolsCount').textContent=d.tools.length;
+  $('version').textContent=d.version||'–';
+  $('toolsCount').textContent=d.tools.length+(d.catalog||[]).length;
   $('uptime').textContent=d.server?d.server.uptimeSeconds+' s':'–';
   $('git').textContent=d.git?d.git.branch+' @ '+d.git.commit:'–';
-  for (const [id, items] of [['tools', d.tools], ['healing', s.healingConditions]]) {
+  for (const [id, items] of [['tools', [...d.tools, ...(d.catalog || []).map(t => t.id + ' — ' + t.description)]], ['healing', s.healingConditions]]) {
     $(id).replaceChildren(...(items?.length ? items : ['keine']).map(value => {
       const row = document.createElement('li');
       row.textContent = value;
@@ -69,7 +69,7 @@ let poll=null;
 function startPolling(){ if(poll) return; poll=setInterval(()=>fetch('/api/state').then(r=>r.json()).then(render).catch(()=>{}),2000); }
 try{
   const es=new EventSource('/api/stream');
-  es.onopen=()=>{setConn(true);};
+  es.onopen=()=>{setConn(true); if(poll){clearInterval(poll);poll=null;}};
   es.onmessage=e=>{try{render(JSON.parse(e.data));}catch(_){}};
   es.onerror=()=>{setConn(false); startPolling();};
 }catch(_){ startPolling(); }
