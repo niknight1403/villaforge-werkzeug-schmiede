@@ -25,12 +25,5 @@ if (name === 'projekt-check') {
   process.exit(0);
 }
 
-const template = `#!/bin/bash
-echo "Executing ${name}..."
-# Add logic here
-`;
-
-const target = path.join('bin', `${name}.sh`);
-if (!fs.existsSync('bin')) fs.mkdirSync('bin');
-fs.writeFileSync(target, template, { mode: 0o755 });
-console.log(`Tool created at ${target}`);
+console.error('Unbekanntes Werkzeug. Verfügbar: projekt-check. Weitere Werkzeuge: npm run toolsmith -- catalog');
+process.exitCode = 1;
