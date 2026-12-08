@@ -10,6 +10,7 @@ try {
   for (const dir of ['src', 'scripts', 'templates', 'tools']) {
     fs.cpSync(path.join(root, dir), path.join(temp, dir), { recursive: true });
   }
+  fs.copyFileSync(path.join(root, 'package.json'), path.join(temp, 'package.json'));
   const tool = path.join(temp, 'tools/projekt-check.js');
   fs.rmSync(tool, { force: true });
   const generate = () => execFileSync(process.execPath, [path.join(temp, 'scripts/generate-tool.js'), 'projekt-check']);
@@ -24,7 +25,7 @@ try {
   const data = snapshot(new Date());
   assert.deepEqual(data.projectCheck, report);
   assert.ok(data.tools.includes('projekt-check.js'));
-  assert.equal(spawnSync(process.execPath, [tool, temp]).status, 1);
+  assert.equal(spawnSync(process.execPath, [tool, path.join(temp, 'missing')]).status, 1);
   assert.equal(snapshot(new Date()).projectCheck.ok, false);
   console.log('Projekt-Check OK: Installation, Wiederholung, Skripte, Dashboard-Daten und Fehlerfall');
 } finally {
