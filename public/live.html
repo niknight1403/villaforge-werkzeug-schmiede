@@ -27,12 +27,13 @@
   <p>Status: <span id="status" class="badge warn">…</span></p>
   <grid>
     <div class="metric"><span class="muted">Version</span><b id="version">–</b></div>
-    <div class="metric"><span class="muted">Aktive Tools</span><b id="toolsCount">–</b></div>
+    <div class="metric"><span class="muted">Verfügbare Tools</span><b id="toolsCount">–</b></div>
     <div class="metric"><span class="muted">Server-Uptime</span><b id="uptime">–</b></div>
     <div class="metric"><span class="muted">Git</span><b id="git">–</b></div>
   </grid>
   <p class="muted">Tools:</p><ul id="tools"></ul>
   <p class="muted">Healing Conditions:</p><ul id="healing"></ul>
+  <h2>Letzter Projekt-Check</h2><pre id="projectCheck">Noch kein Prüflauf.</pre>
   <details><summary class="muted">Rohdaten (state.json)</summary><pre id="raw">{}</pre></details>
 </div>
 <script>
@@ -42,11 +43,23 @@ function render(d){
   $('status').textContent=s.status||'UNKNOWN';
   $('status').className='badge '+((s.status==='HEALTHY'||s.status==='active')?'':(s.status==='DOWN'?'down':'warn'));
   $('version').textContent=s.version||'–';
-  $('toolsCount').textContent=(s.metrics&&s.metrics.activeTools!=null)?s.metrics.activeTools:d.tools.length;
+  $('toolsCount').textContent=d.tools.length;
   $('uptime').textContent=d.server?d.server.uptimeSeconds+' s':'–';
   $('git').textContent=d.git?d.git.branch+' @ '+d.git.commit:'–';
-  $('tools').innerHTML=(d.tools||[]).map(t=>'<li>'+t+'</li>').join('')||'<li class="muted">keine</li>';
-  $('healing').innerHTML=((s.healingConditions||[]).map(t=>'<li>'+t+'</li>').join(''))||'<li class="muted">keine</li>';
+  for (const [id, items] of [['tools', d.tools], ['healing', s.healingConditions]]) {
+    $(id).replaceChildren(...(items?.length ? items : ['keine']).map(value => {
+      const row = document.createElement('li');
+      row.textContent = value;
+      return row;
+    }));
+  }
+  const check = d.projectCheck;
+  $('projectCheck').textContent = !check ? 'Noch kein Prüflauf.' : [
+    check.checkedAt && new Date(check.checkedAt).toLocaleString('de-DE'),
+    check.ok ? check.project : check.error,
+    ...(check.ok ? Object.entries(check.scripts).map(([name, cmd]) => name + ': ' + cmd) : []),
+    check.ok && !Object.keys(check.scripts).length && 'Keine Build- oder Testskripte gefunden.'
+  ].filter(Boolean).join('\n');
   $('raw').textContent=JSON.stringify(s,null,2);
   $('updated').textContent=new Date().toLocaleTimeString('de-DE');
 }

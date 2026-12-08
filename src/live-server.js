@@ -27,11 +27,20 @@ function readState() {
 
 function gitInfo() {
   try {
-    const branch = execSync('git rev-parse --abbrev-ref HEAD', { cwd: ROOT, encoding: 'utf8' }).trim();
-    const commit = execSync('git rev-parse --short HEAD', { cwd: ROOT, encoding: 'utf8' }).trim();
+    const branch = execSync('git rev-parse --abbrev-ref HEAD', { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    const commit = execSync('git rev-parse --short HEAD', { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
     return { branch, commit };
   } catch (_) {
     return { branch: 'unknown', commit: 'unknown' };
+  }
+}
+
+function lastProjectCheck() {
+  try {
+    return JSON.parse(fs.readFileSync(path.join(TOOLS_DIR, '.projekt-check.json'), 'utf8'));
+  } catch (error) {
+    if (error.code === 'ENOENT') return null;
+    return { ok: false, error: 'Prüfergebnis konnte nicht gelesen werden.' };
   }
 }
 
@@ -53,6 +62,7 @@ function snapshot(startedAt) {
     },
     git: gitInfo(),
     tools: listTools(),
+    projectCheck: lastProjectCheck(),
   };
 }
 
@@ -109,11 +119,16 @@ function start(port = process.env.PORT || 3000) {
     for (const res of clients) res.write(payload);
   };
   try {
-    fs.watch(STATE_PATH, { persistent: false }, broadcast);
+    const watcher = fs.watch(STATE_PATH, { persistent: false }, broadcast);
+    server.once('close', () => watcher.close());
+    const toolsWatcher = fs.watch(TOOLS_DIR, { persistent: false }, (_, file) => {
+      if (!file || file.endsWith('.js') || file === '.projekt-check.json') broadcast();
+    });
+    server.once('close', () => toolsWatcher.close());
   } catch (_) { /* fs.watch nicht verfügbar -> Frontend pollt /api/state */ }
 
   server.listen(port, () => {
-    console.log(`Live-Ansicht: http://localhost:${port}/  (API: /api/state, /api/stream)`);
+    console.log(`Live-Ansicht: http://localhost:${server.address().port}/  (API: /api/state, /api/stream)`);
   });
   return server;
 }

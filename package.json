@@ -5,10 +5,11 @@
   "main": "src/index.js",
   "scripts": {
     "build": "echo 'No build steps required for pure JS'",
-    "test": "npm run smoke",
+    "test": "npm run smoke && npm run test:live && node tests/project-check.js",
     "smoke": "node tests/smoke.js",
     "live": "node src/live-server.js",
-    "test:live": "node tests/test-live.js"
+    "test:live": "node tests/test-live.js",
+    "tool:generate": "node scripts/generate-tool.js"
   },
   "keywords": [],
   "author": "VillaForge",

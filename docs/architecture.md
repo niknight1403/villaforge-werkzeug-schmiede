@@ -28,3 +28,9 @@
 ## 5. Deployment
 - GitHub-Integration via Token.
 - Validierung: npm test (Exit 0) vor jedem Commit.
+## Projekt-Check
+Mit `npm run tool:generate -- projekt-check` wird das Werkzeug in `tools/` installiert.
+`node tools/projekt-check.js /pfad/zum/projekt` liest Build- und Testskripte
+aus der package.json. Die Skripte werden aufgelistet, ihre Ausführung ist ein
+separater Schritt. Ohne Pfad wird das aktuelle Verzeichnis geprüft.
+Das Dashboard zeigt den letzten Prüflauf einschließlich Lesefehlern.
