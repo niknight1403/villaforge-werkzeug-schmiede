@@ -12,6 +12,8 @@ const http = require('http');
 const path = require('path');
 const { execSync } = require('child_process');
 
+const { catalog } = require('./toolsmith');
+const version = require('../package.json').version;
 const ROOT = path.join(__dirname, '..');
 const STATE_PATH = path.join(ROOT, 'state.json');
 const PUBLIC_DIR = path.join(ROOT, 'public');
@@ -55,6 +57,8 @@ function listTools() {
 function snapshot(startedAt) {
   return {
     state: readState(),
+    version,
+    catalog,
     server: {
       startedAt: startedAt.toISOString(),
       uptimeSeconds: Math.round((Date.now() - startedAt.getTime()) / 1000),
@@ -94,8 +98,7 @@ function start(port = process.env.PORT || 3000) {
         'Content-Type': 'text/event-stream',
         'Cache-Control': 'no-cache',
         Connection: 'keep-alive',
-        'Access-Control-Allow-Origin': '*',
-      });
+        });
       res.write(`data: ${JSON.stringify(snapshot(startedAt))}\n\n`);
       clients.add(res);
       const ping = setInterval(() => res.write(': ping\n\n'), 15000);
@@ -103,7 +106,7 @@ function start(port = process.env.PORT || 3000) {
       return;
     }
 
-    if (url.pathname === '/health') {
+    if ((url.pathname === '/health' || url.pathname === '/api/health')) {
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ status: 'ok', time: new Date().toISOString() }));
       return;

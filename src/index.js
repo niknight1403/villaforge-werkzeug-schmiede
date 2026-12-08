@@ -3,8 +3,8 @@
 const args = process.argv.slice(2);
 
 if (args.includes('--version')) {
-  console.log('1.0.0');
+  console.log(require('../package.json').version);
   process.exit(0);
 }
 
-console.log('Generator-Villa Tool active.');
+console.log('Use npm run toolsmith -- catalog or npm run toolsmith -- all <project>.');

@@ -1,0 +1,30 @@
+'use strict';
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const {execFileSync,spawnSync} = require('node:child_process');
+const {run,main} = require('../src/toolsmith');
+const root = fs.mkdtempSync(path.join(os.tmpdir(),'toolsmith-'));
+try {
+  assert.equal(main(['catalog']).tools.length,3);
+  assert.throws(()=>run('../escape',root));
+  assert.equal(run('inventory',root).ok,false);
+  fs.writeFileSync(path.join(root,'package.json'),JSON.stringify({scripts:{build:'exit 99',test:'exit 99',start:'exit 99'}}));
+  assert.deepEqual(run('inventory',root).scripts,['build','test']);
+  assert.equal(run('json-check',root).ok,true);
+  fs.writeFileSync(path.join(root,'app.json'),'{bad');
+  assert.deepEqual(run('json-check',root).failed,['app.json']);
+  fs.unlinkSync(path.join(root,'app.json'));
+  execFileSync('git',['init','-q',root]);
+  execFileSync('git',['-C',root,'add','package.json']);
+  assert.equal(run('git-check',root).ok,true);
+  fs.writeFileSync(path.join(root,'package.json'),'{}  \n');
+  assert.equal(run('git-check',root).ok,false);
+  fs.writeFileSync(path.join(root,'package.json'),'{}\n');
+  assert.equal(main(['all',root]).ok,true);
+  fs.symlinkSync('/etc/passwd',path.join(root,'app.json'));
+  assert.equal(run('inventory',root).files.includes('app.json'),false);
+  assert.equal(spawnSync(process.execPath,[path.join(__dirname,'../scripts/generate-tool.js'),'../escape']).status,1);
+  console.log('Toolsmith: catalog, inventory, JSON, git, symlink and generator rejection passed');
+} finally {fs.rmSync(root,{recursive:true,force:true});}
